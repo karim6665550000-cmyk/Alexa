@@ -1,0 +1,30 @@
+name: Alexa Web and Self-Improvement Checks
+on:
+  push:
+    branches: [feature/alexa-ai-assistant]
+    paths:
+      - 'Alexa/**'
+      - '.github/workflows/alexa-web.yml'
+  pull_request:
+    paths:
+      - 'Alexa/**'
+      - '.github/workflows/alexa-web.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Alexa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alexa-web-dist
+          path: Alexa/dist
