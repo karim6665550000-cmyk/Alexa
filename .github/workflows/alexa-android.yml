@@ -3,9 +3,9 @@ name: Alexa Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/alexa-ai-assistant]
+    branches: [main]
     paths:
-      - 'Alexa/**'
+      - '**'
       - '.github/workflows/alexa-android.yml'
   pull_request:
     paths:
@@ -16,8 +16,6 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     defaults:
-      run:
-        working-directory: Alexa
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,12 +31,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install Android SDK packages
         run: |
-          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
-          test -x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
       - name: Install dependencies
         run: npm install
@@ -58,7 +57,7 @@ jobs:
         run: npx cap sync android
 
       - name: Build debug APK
-        working-directory: Alexa/android
+        working-directory: android
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug --stacktrace
@@ -67,6 +66,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: alexa-android-debug-apk
-          path: Alexa/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
