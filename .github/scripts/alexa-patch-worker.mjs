@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validatePatchOperations } from '../../Alexa/server/patch-guard.js';
+import { validatePatchOperations } from '../../server/patch-guard.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -86,7 +86,7 @@ async function main() {
   if (!raw || Buffer.byteLength(raw, 'utf8') > 65_000) throw new Error('Missing or oversized patch payload');
   let operations;
   try { operations = JSON.parse(raw); } catch { throw new Error('Patch payload must be valid JSON'); }
-  const result = await applyApprovedPatch(path.resolve(here, '../../Alexa'), operations);
+  const result = await applyApprovedPatch(path.resolve(here, '../..'), operations);
   process.stdout.write(JSON.stringify({ status: 'candidate_applied', ...result }, null, 2));
 }
 
