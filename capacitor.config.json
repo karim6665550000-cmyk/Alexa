@@ -1,0 +1,6 @@
+{
+  "appId": "com.alalamy.alexa",
+  "appName": "Alexa",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
