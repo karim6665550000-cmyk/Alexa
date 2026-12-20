@@ -26,3 +26,15 @@
 @keyframes holoPulse{0%,100%{box-shadow:0 0 28px #2bb9ff66,0 0 75px #4d6bff33,inset 0 0 15px #d9ffff66}50%{box-shadow:0 0 38px #2bb9ff99,0 0 95px #4d6bff55,inset 0 0 22px #d9ffff99}}
 @media(prefers-reduced-motion:reduce){.orb,.avatar3d,.orbWrap:before,.orbWrap:after{animation:none}}
 @media(max-width:480px){.orbWrap{height:195px}.orbWrap:before{width:195px}.orbWrap:after{width:168px}}
+
+
+/* JARVIS-inspired permission and background capability panel */
+.permissionPanel{border-color:rgba(68,205,255,.28);background:linear-gradient(145deg,rgba(12,38,62,.92),rgba(12,20,39,.96));box-shadow:0 0 28px rgba(42,188,240,.08),inset 0 0 22px rgba(51,190,255,.035)}
+.permissionPanel>p{color:#a9c8dd;font-size:11px;line-height:1.9;margin:0 0 13px}
+.permissionGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.permissionGrid>div{border:1px solid rgba(77,190,235,.2);border-radius:12px;padding:11px;background:rgba(6,20,37,.62);display:flex;flex-direction:column;gap:5px}
+.permissionGrid b{font-size:11px;color:#9cecff}
+.permissionGrid small{font-size:10px;line-height:1.7;color:#829bb6}
+.creatorCredit{color:#7eacc5;text-shadow:0 0 10px #3acbff33;letter-spacing:1.2px}
+.creatorCredit strong{color:#a6f3ff;text-shadow:0 0 12px #38cfff77}
+@media(max-width:420px){.permissionGrid{grid-template-columns:1fr}}
