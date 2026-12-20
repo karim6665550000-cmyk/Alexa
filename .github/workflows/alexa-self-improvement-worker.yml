@@ -1,0 +1,72 @@
+name: Alexa Isolated Self-Improvement Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch_json:
+        description: Owner-approved JSON array of source patch operations
+        required: true
+        type: string
+      base_ref:
+        description: Branch or commit to test against
+        required: true
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alexa-self-improvement-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  isolated-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout approved base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.base_ref }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install project dependencies
+        working-directory: Alexa
+        run: npm install
+
+      - name: Apply validated patch in isolated runner
+        env:
+          ALEXA_PATCH_JSON: ${{ inputs.patch_json }}
+        run: node .github/scripts/alexa-patch-worker.mjs
+
+      - name: Run fixed regression tests
+        working-directory: Alexa
+        run: npm test
+
+      - name: Build candidate
+        working-directory: Alexa
+        run: npm run build
+
+      - name: Create review-only patch artifact
+        if: success()
+        run: |
+          mkdir -p candidate-artifact
+          git add -N -- Alexa/src
+          git diff --binary -- Alexa/src > candidate-artifact/alexa-self-improvement.patch
+          cp -R Alexa/src candidate-artifact/src
+          printf '%s\n' "Candidate only. Not committed, merged, or deployed." > candidate-artifact/REVIEW.txt
+
+      - name: Upload candidate for owner review
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alexa-self-improvement-candidate-${{ github.run_number }}
+          path: candidate-artifact/
+          if-no-files-found: error
+          retention-days: 7
