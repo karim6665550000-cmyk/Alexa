@@ -129,6 +129,13 @@ app.post('/api/actions/prepare', (req, res) => {
 app.post('/api/chat/stream', async (req, res) => {
   const controller = new AbortController();
   res.on('close', () => { if (!res.writableEnded) controller.abort(); });
+
+  // Keep idle mobile WebView/proxy connections alive while Gemini prepares its first token.
+  const heartbeat = setInterval(() => {
+    if (!res.destroyed && !res.writableEnded) res.write(': keep-alive\\n\\n');
+  }, 8000);
+  heartbeat.unref?.();
+
   try {
     res.status(200);
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -136,7 +143,8 @@ app.post('/api/chat/stream', async (req, res) => {
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
-    const sendEvent = payload => res.write('data: ' + JSON.stringify(payload) + '\n\n');
+    const sendEvent = payload => res.write('data: ' + JSON.stringify(payload) + '\\n\\n');
+    sendEvent({ type: 'status', status: 'connected' });
     for await (const event of streamChatWithAssistant({ ...(req.body || {}), signal: controller.signal })) {
       if (controller.signal.aborted || res.destroyed) break;
       sendEvent(event);
@@ -147,9 +155,11 @@ app.post('/api/chat/stream', async (req, res) => {
     const message = status >= 500 ? (error.publicMessage || 'تعذر إكمال الطلب حاليًا. راجع إعدادات Gemini على الخادم.') : error.message;
     if (!res.headersSent) return res.status(status).json({ error: message });
     if (!res.destroyed && !res.writableEnded) {
-      res.write('data: ' + JSON.stringify({ type: 'error', error: message }) + '\n\n');
+      res.write('data: ' + JSON.stringify({ type: 'error', error: message }) + '\\n\\n');
       res.end();
     }
+  } finally {
+    clearInterval(heartbeat);
   }
 });
 
