@@ -9,13 +9,12 @@ on:
       - '.github/workflows/alexa-android.yml'
   pull_request:
     paths:
-      - 'Alexa/**'
+      - '**'
       - '.github/workflows/alexa-android.yml'
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    defaults:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
