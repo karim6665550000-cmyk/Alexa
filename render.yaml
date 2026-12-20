@@ -1,10 +1,10 @@
 services:
   - type: web
-    name: alexa-assistant-api
+    name: alexa-assistant
     runtime: node
     plan: free
-    rootDir: Alexa
-    buildCommand: npm install
+    rootDir: .
+    buildCommand: npm install && npm run build
     startCommand: npm run server
     healthCheckPath: /api/health
     envVars:
@@ -12,11 +12,23 @@ services:
         value: production
       - key: ALEXA_OWNER_TOKEN
         generateValue: true
-      - key: OPENAI_API_KEY
-        sync: false
-      - key: ANTHROPIC_API_KEY
-        sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
       - key: TAVILY_API_KEY
         sync: false
+      - key: ALEXA_GITHUB_READ_TOKEN
+        sync: false
+      - key: ALEXA_GITHUB_TOKEN
+        sync: false
+      - key: ALEXA_GITHUB_REPOSITORY
+        value: karim6665550000-cmyk/Alexa
+      - key: ALEXA_GITHUB_WORKFLOW_REF
+        value: main
+      - key: ALEXA_GITHUB_BASE_REF
+        value: main
+      - key: ALEXA_AUTO_IMPROVEMENT_ENABLED
+        value: "true"
+      - key: ALEXA_AUTO_IMPROVEMENT_INTERVAL_HOURS
+        value: "24"
