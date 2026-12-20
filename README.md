@@ -43,3 +43,6 @@ At least one model provider key is required for real AI responses. Tavily is opt
 
 ## Tests
 `npm test` and `npm run build`
+
+## Android background assistant
+See [ANDROID_BACKGROUND_ASSISTANT.md](./ANDROID_BACKGROUND_ASSISTANT.md) for the native Android service, local wake-word, permission, privacy, and release-test plan. Background wake-word listening is not implemented in the current web/PWA build; it requires a native foreground service and on-device wake-word engine.
