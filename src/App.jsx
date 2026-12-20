@@ -311,11 +311,16 @@ export default function App() {
     <header className="topbar"><div className="brand"><div className="brandIcon"><Sparkles size={20}/></div><div><b>ALEXA</b><small>JARVIS-STYLE AI SYSTEM</small></div></div><button className="iconBtn" title="الإعدادات" aria-label="الإعدادات" onClick={() => settingsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><Settings2/></button></header>
     <section className="hero">
       <div className="orbWrap"><div className="orb"><div className="orbCore"><div className="avatar3d" aria-label="شخصية ألكسا الافتراضية"><div className="avatarHair"></div><div className="avatarFace"><span className="avatarEye left"></span><span className="avatarEye right"></span><span className="avatarNose"></span><span className="avatarMouth"></span></div><div className="avatarNeck"></div><div className="avatarShoulders"></div><span className="avatarGlow"></span></div></div></div><span className="orbitDot dot1"/><span className="orbitDot dot2"/><span className="orbitDot dot3"/></div>
-      <div className="status"><span className="pulse"/> متاحة للمحادثة</div>
+      <div className="status"><span className="pulse"/> متاحة للمحادثة داخل التطبيق</div>
       <h1>أهلاً، أنا <em>ألكسا</em></h1><p>مساعدتك الذكية باللهجة المصرية</p><div className="creatorCredit">DESIGNED & CREATED BY <strong>فخرى العالمى</strong></div>
-      <div className="quick"><span><Volume2 size={15}/> صوت عربي</span><span><Globe2 size={15}/> محادثة عامة</span><span><ShieldCheck size={15}/> تنفيذ بإذن</span></div>
+      <div className="quick"><span><Volume2 size={15}/> صوت عربي</span><span><Globe2 size={15}/> محادثة عامة</span><span><ShieldCheck size={15}/> تنفيذ بإذن</span><span><Radio size={15}/> تشغيل الخلفية قيد التطوير</span></div>
     </section>
 
+    <section className="settings permissionPanel">
+      <div className="settingTitle"><ShieldCheck size={18}/> صلاحيات ألكسا والتحكم بالنظام</div>
+      <p>النسخة الحالية تقدر تستخدم الوظائف المتاحة بعد منح الإذن. التحكم الشامل والاستماع لعبارة «يا ألكسا» بعد إغلاق الواجهة يحتاجان مكوّن Android أصلي وخدمة أمامية بإشعار ظاهر؛ المتصفح وحده لا يقدر يضمن ده.</p>
+      <div className="permissionGrid"><div><b>المحادثة الصوتية</b><small>تعمل أثناء جلسة مفتوحة وبإذن الميكروفون</small></div><div><b>الاستماع في الخلفية</b><small>غير مفعّل بعد — يحتاج خدمة Android أصلية</small></div><div><b>التحكم في الهاتف</b><small>متاح جزئيًا عبر واجهات النظام وبعد موافقتك</small></div><div><b>الصلاحيات الحساسة</b><small>كل إذن يُطلب لوظيفته وباختيارك، ويمكن إلغاؤه من إعدادات الهاتف</small></div></div>
+    </section>
     <section className="devicePanel">
       <div className="settingTitle"><ShieldCheck size={18}/> مركز التحكم في الهاتف</div>
       <p>أوامر سريعة بموافقتك: فتح لوحة الاتصال وتجهيز رسالة واتساب. ألكسا لن تتصل أو ترسل الرسالة من غير مراجعتك.</p>
