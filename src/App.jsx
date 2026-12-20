@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Send, Sparkles, Volume2, Settings2, Bot, Globe2, ShieldCheck, LoaderCircle } from 'lucide-react';
+import { Mic, MicOff, Send, Sparkles, Volume2, Settings2, Bot, Globe2, ShieldCheck, LoaderCircle, Radio } from 'lucide-react';
 import LiveVoice from './LiveVoice.jsx';
 import { AppLauncher } from '@capacitor/app-launcher';
 import { Capacitor } from '@capacitor/core';
