@@ -37,7 +37,6 @@ jobs:
           node-version: 20
 
       - name: Install project dependencies
-        working-directory: Alexa
         run: npm install
 
       - name: Apply validated patch in isolated runner
@@ -46,20 +45,18 @@ jobs:
         run: node .github/scripts/alexa-patch-worker.mjs
 
       - name: Run fixed regression tests
-        working-directory: Alexa
         run: npm test
 
       - name: Build candidate
-        working-directory: Alexa
         run: npm run build
 
       - name: Create review-only patch artifact
         if: success()
         run: |
           mkdir -p candidate-artifact
-          git add -N -- Alexa/src
-          git diff --binary -- Alexa/src > candidate-artifact/alexa-self-improvement.patch
-          cp -R Alexa/src candidate-artifact/src
+          git add -N -- src
+          git diff --binary -- src > candidate-artifact/alexa-self-improvement.patch
+          cp -R src candidate-artifact/src
           printf '%s\n' "Candidate only. Not committed, merged, or deployed." > candidate-artifact/REVIEW.txt
 
       - name: Upload candidate for owner review
