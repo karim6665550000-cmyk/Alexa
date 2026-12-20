@@ -1,0 +1,72 @@
+name: Alexa Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feature/alexa-ai-assistant]
+    paths:
+      - 'Alexa/**'
+      - '.github/workflows/alexa-android.yml'
+  pull_request:
+    paths:
+      - 'Alexa/**'
+      - '.github/workflows/alexa-android.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Alexa
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run Alexa tests
+        run: npm test
+
+      - name: Build web assets
+        env:
+          VITE_API_BASE_URL: https://alalamy-transfer-pro-production.up.railway.app
+        run: npm run build
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: Alexa/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload Alexa APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: alexa-android-debug-apk
+          path: Alexa/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
