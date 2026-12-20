@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { applyApprovedPatch } from '../../.github/scripts/alexa-patch-worker.mjs';
+import { applyApprovedPatch } from '../.github/scripts/alexa-patch-worker.mjs';
 
 function blobSha(value) {
   const bytes = Buffer.from(value, 'utf8');
