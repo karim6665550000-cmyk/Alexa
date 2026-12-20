@@ -1,0 +1,28 @@
+/* Alexa holographic interface layer — visual-only enhancement */
+.hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(71,205,255,.13);border-radius:24px;margin-top:18px;background:radial-gradient(ellipse at 50% 38%,rgba(27,122,174,.17),transparent 54%),linear-gradient(180deg,rgba(13,27,53,.45),rgba(8,15,31,.12))}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(92,220,255,.035) 6px 7px);mask-image:linear-gradient(transparent,#000 22%,#000 82%,transparent)}
+.hero:after{content:"";position:absolute;z-index:-1;left:8%;right:8%;bottom:20px;height:1px;background:linear-gradient(90deg,transparent,#32d9ff88,#a18aff88,transparent);box-shadow:0 0 24px #38cfff66}
+.orbWrap{height:210px;margin:2px auto 0;max-width:330px;filter:drop-shadow(0 0 22px rgba(44,196,255,.2))}
+.orbWrap:before,.orbWrap:after{content:"";position:absolute;left:50%;top:50%;border:1px solid rgba(65,218,255,.5);border-radius:50%;pointer-events:none}
+.orbWrap:before{width:220px;height:76px;transform:translate(-50%,-50%) rotate(-18deg);box-shadow:0 0 18px #39caff33,inset 0 0 15px #39caff12;animation:holoOrbitA 8s linear infinite}
+.orbWrap:after{width:192px;height:66px;transform:translate(-50%,-50%) rotate(28deg);border-color:rgba(160,132,255,.55);box-shadow:0 0 18px #9b83ff33;animation:holoOrbitB 10s linear infinite}
+.orb{width:150px;height:150px;padding:3px;background:conic-gradient(from 0deg,#4deaff,#4d7cff 22%,#a77cff 45%,#4deaff 70%,#8bf5ff);box-shadow:0 0 28px #2bb9ff66,0 0 75px #4d6bff33,inset 0 0 15px #d9ffff66;animation:holoPulse 3.8s ease-in-out infinite}
+.orbCore{background:radial-gradient(circle at 50% 36%,#274b75 0,#101e3a 48%,#071323 100%);border:1px solid #a9f4ff99;box-shadow:inset 0 0 30px #4acfff33}
+.orbCore:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(110,231,255,.11) 4px 5px);mix-blend-mode:screen;opacity:.55}
+.avatar3d{filter:drop-shadow(0 0 7px #65eaffaa) drop-shadow(0 0 18px #7187ff66)}
+.avatarFace{background:linear-gradient(110deg,#c7eaff 0%,#86c9e8 48%,#5689b7 100%);box-shadow:inset -7px -3px 10px #25557b66,inset 5px 4px 8px #fff9}
+.avatarHair{background:linear-gradient(110deg,#081b3a,#23638b 55%,#07152c);filter:drop-shadow(0 0 4px #47dfff88)}
+.avatarEye{background:#072a49;box-shadow:0 0 6px #6ffaff}
+.avatarNeck{background:linear-gradient(90deg,#5689b7,#c7eaff,#5689b7)}
+.avatarShoulders{background:linear-gradient(100deg,#102b55,#24769b 48%,#142b59);box-shadow:inset 0 5px 9px #b6f6ff77,0 0 15px #34cfff55}
+.avatarGlow{background:radial-gradient(circle,#59eaff55,transparent 68%)}
+.orbitDot{width:7px;height:7px;box-shadow:0 0 12px 3px currentColor}
+.dot1{color:#4deaff}.dot2{color:#a88aff}.dot3{color:#78aaff}
+.status{border-color:#2b9bb0;background:rgba(10,50,66,.65);box-shadow:0 0 18px #31c9e522}
+.hero h1 em{color:#71e7ff;text-shadow:0 0 18px #37caff66}
+.quick span{color:#9bd9ed}
+@keyframes holoOrbitA{to{transform:translate(-50%,-50%) rotate(342deg)}}
+@keyframes holoOrbitB{to{transform:translate(-50%,-50%) rotate(-332deg)}}
+@keyframes holoPulse{0%,100%{box-shadow:0 0 28px #2bb9ff66,0 0 75px #4d6bff33,inset 0 0 15px #d9ffff66}50%{box-shadow:0 0 38px #2bb9ff99,0 0 95px #4d6bff55,inset 0 0 22px #d9ffff99}}
+@media(prefers-reduced-motion:reduce){.orb,.avatar3d,.orbWrap:before,.orbWrap:after{animation:none}}
+@media(max-width:480px){.orbWrap{height:195px}.orbWrap:before{width:195px}.orbWrap:after{width:168px}}
