@@ -1,0 +1,53 @@
+name: Alexa iOS Simulator Build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Alexa/**'
+      - '.github/workflows/alexa-ios.yml'
+  push:
+    branches: [feature/alexa-ai-assistant]
+    paths:
+      - 'Alexa/**'
+      - '.github/workflows/alexa-ios.yml'
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: Alexa
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run Alexa tests
+        run: npm test
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Generate iOS project
+        run: npx cap add ios
+
+      - name: Sync Capacitor
+        run: npx cap sync ios
+
+      - name: Build iOS Simulator app
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            build
