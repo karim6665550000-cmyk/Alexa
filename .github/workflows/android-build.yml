@@ -1,0 +1,43 @@
+name: Android APK
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect and recover source archive
+        shell: bash
+        run: |
+          set -euxo pipefail
+          file ALALAMY_TRANSFER_PRO_v1.1_SOURCE.zip
+          mkdir -p source
+          if unzip -t ALALAMY_TRANSFER_PRO_v1.1_SOURCE.zip; then
+            unzip -q ALALAMY_TRANSFER_PRO_v1.1_SOURCE.zip -d source
+          else
+            echo "Archive index is damaged; attempting recovery of intact entries"
+            zip -FF ALALAMY_TRANSFER_PRO_v1.1_SOURCE.zip --out recovered-source.zip || true
+            test -s recovered-source.zip
+            unzip -oq recovered-source.zip -d source
+          fi
+          test -f source/ALALAMY_TRANSFER_PRO/settings.gradle.kts -o -f source/ALALAMY_TRANSFER_PRO/settings.gradle
+          find source/ALALAMY_TRANSFER_PRO -maxdepth 3 -type f | sort
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug APK
+        run: gradle -p source/ALALAMY_TRANSFER_PRO :app:assembleDebug --stacktrace
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALALAMY-TRANSFER-PRO-debug
+          path: source/ALALAMY_TRANSFER_PRO/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
