@@ -9,15 +9,15 @@ const requiredPermissions = [
 ];
 
 for (const permission of requiredPermissions) {
-  const escaped = permission.replaceAll('.', '\\.');
-  const pattern = new RegExp('<uses-permission\\b[^>]*android:name=["\\']' + escaped + '["\\'][^>]*/?>');
-  if (!pattern.test(manifest)) {
-    const applicationTag = manifest.match(/\\s*<application\\b/);
-    if (!applicationTag || applicationTag.index === undefined) {
+  const declaration = `<uses-permission android:name="${permission}" />`;
+  if (!manifest.includes('android:name="' + permission + '"')) {
+    const applicationIndex = manifest.indexOf('<application');
+    if (applicationIndex < 0) {
       throw new Error('AndroidManifest.xml has no application tag; refusing to write an invalid manifest.');
     }
-    const declaration = '    <uses-permission android:name="' + permission + '" />\\n';
-    manifest = manifest.slice(0, applicationTag.index) + declaration + manifest.slice(applicationTag.index);
+    manifest = manifest.slice(0, applicationIndex)
+      + '    ' + declaration + '\n'
+      + manifest.slice(applicationIndex);
   }
 }
 
