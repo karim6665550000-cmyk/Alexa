@@ -5,7 +5,7 @@ import { AppLauncher } from '@capacitor/app-launcher';
 import { Capacitor } from '@capacitor/core';
 import { buildCallUrl, buildWhatsAppUrl, parsePhoneCommand } from './device-control.js';
 
-const DEFAULT_API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''; // Configure the deployed Alexa API explicitly; never fall back to the legacy transfer service.
+const DEFAULT_API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://alalamy-transfer-pro-production.up.railway.app'; // Verified live Alexa API service (Railway root directory: /Alexa).
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 export default function App() {
