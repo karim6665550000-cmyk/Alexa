@@ -245,6 +245,7 @@ export default function App() {
       ]);
       setFeedbackItems(feedbackData.feedback || []);
       setProposals(proposalData.proposals || []);
+      setClaudeReviews(Object.fromEntries((proposalData.proposals || []).filter(item => item.claudeReview).map(item => [item.id, item.claudeReview])));
       setImplementationRequests(requestData.requests || []);
       setOperationalTelemetry(telemetryData.telemetry || null);
       setAutomaticCycle(cycleData.cycle || null);
@@ -283,6 +284,7 @@ export default function App() {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
       });
       setClaudeReviews(current => ({ ...current, [id]: result.review }));
+      await refreshImprovementState();
     } catch (err) { setOwnerError(err.message); }
     finally { setOwnerBusy(false); }
   }

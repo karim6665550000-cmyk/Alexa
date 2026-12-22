@@ -114,3 +114,21 @@ test('returns a failed dispatch to the queue for a safe retry', () => {
     workflowRef: 'main', baseRef: 'main', operationCount: 1, totalBytes: 1
   }).status, 'dispatched_to_sandbox');
 });
+
+
+test('persists a validated Claude review on its proposal', () => {
+  const { engine, store } = fixture();
+  const proposal = engine.createProposal({ title: 'Improve voice response', rationale: 'Users need clearer voice feedback.', steps: ['Review voice UX'] });
+  const review = {
+    provider: 'claude', model: 'claude-sonnet-5-6', verdict: 'revise',
+    summary: 'Add clearer acceptance criteria before implementation.',
+    confidence: 'high', findings: ['Define failure behavior.'],
+    testPlan: ['Test timeout handling.']
+  };
+  engine.saveClaudeReview(proposal.id, review);
+  assert.equal(engine.listProposals()[0].claudeReview.verdict, 'revise');
+  assert.equal(engine.listProposals()[0].claudeReview.reviewedAt, '2026-12-16T00:00:00.000Z');
+  assert.throws(() => engine.saveClaudeReview('missing', review), /not found/);
+  assert.throws(() => engine.saveClaudeReview(proposal.id, { ...review, verdict: 'deploy' }), /validated/);
+  assert.equal(store.proposals[0].claudeReview.provider, 'claude');
+});

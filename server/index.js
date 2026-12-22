@@ -191,6 +191,7 @@ app.post('/api/improvement/proposals/:id/review-claude', requireOwner, async (re
     const proposal = engine.listProposals().find(item => item.id === req.params.id);
     if (!proposal) return res.status(404).json({ error: 'Proposal not found' });
     const review = await reviewProposalWithClaude({ proposal });
+    engine.saveClaudeReview(proposal.id, review);
     res.setHeader('Cache-Control', 'no-store');
     res.json({ review });
   } catch (error) {
