@@ -95,3 +95,55 @@ test('periodic review requires an explicit true environment opt-in', () => {
   assert.equal(isAutomaticImprovementEnabled('true'), true);
   assert.equal(isAutomaticImprovementEnabled('TRUE'), false);
 });
+
+
+test('enabled scheduler reviews immediately and reruns once when feedback arrives during a cycle', async () => {
+  const { engine } = fixture();
+  feedback(engine, 'reliability', 2);
+  let scheduled = 0;
+  let calls = 0;
+  let releaseFirst;
+  let markFirstStarted;
+  let markSecondStarted;
+  const firstStarted = new Promise(resolve => { markFirstStarted = resolve; });
+  const secondStarted = new Promise(resolve => { markSecondStarted = resolve; });
+  const delayedGenerate = async prompt => {
+    calls += 1;
+    if (calls === 1) {
+      markFirstStarted();
+      await new Promise(resolve => { releaseFirst = resolve; });
+    } else if (calls === 2) {
+      markSecondStarted();
+    }
+    return generatePlan(prompt);
+  };
+  const scheduler = createAutomaticImprovementScheduler({
+    engine,
+    generate: delayedGenerate,
+    enabled: true,
+    minFeedbackItems: 2,
+    intervalMs: 6 * 60 * 60 * 1000,
+    setIntervalFn: () => { scheduled += 1; return 9; },
+    clearIntervalFn: () => {}
+  });
+  assert.equal(scheduler.start(), true);
+  assert.equal(scheduled, 1);
+  await firstStarted;
+  feedback(engine, 'reliability', 2);
+  assert.equal((await scheduler.requestRun()).status, 'queued');
+  releaseFirst();
+  await secondStarted;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 2);
+  assert.equal(engine.listProposals().length, 2);
+  assert.ok(engine.listProposals().every(item => item.status === 'pending_approval'));
+  scheduler.stop();
+});
+
+test('two feedback items are sufficient for the default automatic review', async () => {
+  const { engine } = fixture();
+  feedback(engine, 'reliability', 2);
+  const result = await runAutomaticImprovementCycle({ engine, generate: generatePlan });
+  assert.equal(result.status, 'proposal_created');
+  assert.equal(result.sourceFeedbackCount, 2);
+});
