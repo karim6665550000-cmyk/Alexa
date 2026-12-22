@@ -191,6 +191,15 @@ app.get('/api/improvement/automatic-cycle', requireOwner, (_req, res) => res.jso
   note: 'Automatic cycles only create pending proposals. They never approve, generate patches, dispatch workers, merge, or deploy.'
 }));
 
+app.post('/api/improvement/automatic-cycle/run-now', requireOwner, async (_req, res) => {
+  try {
+    const result = await automaticImprovement.runCycle({ force: true });
+    res.json({ result, cycle: automaticImprovement.getStatus(), note: 'Manual owner-triggered analysis only creates a pending proposal. It never approves, generates patches, dispatches workers, merges, or deploys.' });
+  } catch (error) {
+    res.status(502).json({ error: 'تعذر تشغيل مراجعة التطوير الآن. راجع إعداد Gemini وحاول مرة أخرى.' });
+  }
+});
+
 app.post('/api/improvement/proposals', requireOwner, (req, res) => {
   try { res.status(201).json({ proposal: engine.createProposal(req.body || {}) }); }
   catch (error) { res.status(400).json({ error: error.message }); }
