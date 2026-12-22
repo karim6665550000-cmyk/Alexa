@@ -1,0 +1,79 @@
+name: Publish Alexa APK Direct Download
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '**'
+      - '.github/workflows/alexa-android.yml'
+      - '.github/workflows/publish-apk-release.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run Alexa tests
+        run: npm test
+
+      - name: Build web assets
+        env:
+          VITE_API_BASE_URL: https://alalamy-transfer-pro-production.up.railway.app
+        run: npm run build
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Add required microphone permissions
+        run: node scripts/ensure-android-audio-permissions.mjs
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Verify merged microphone permissions
+        run: |
+          grep -q 'android.permission.RECORD_AUDIO' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' android/app/src/main/AndroidManifest.xml
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Publish direct APK asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Alexa Latest APK
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: android/app/build/outputs/apk/debug/app-debug.apk
