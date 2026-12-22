@@ -22,7 +22,7 @@ A Gemini-powered Egyptian Arabic assistant with typed chat, live voice sessions,
 - `ALEXA_GITHUB_TOKEN`, `ALEXA_GITHUB_REPOSITORY`, `ALEXA_GITHUB_WORKFLOW_REF`, and `ALEXA_GITHUB_BASE_REF` (set to `main` so generation and the isolated worker always use the current default-branch source) optionally connect owner-reviewed patches to the isolated GitHub Actions worker. Use a separate narrowly scoped token with Actions: write; never expose either token to the browser.
 - `ALEXA_AUTO_IMPROVEMENT_ENABLED=false` disables scheduled reviews. The sample configuration enables review; `ALEXA_AUTO_IMPROVEMENT_INTERVAL_HOURS` defaults to 24 and is bounded to 6–168 hours. A cycle requires at least three new feedback items in one category and creates a pending proposal only. Check its owner-only status at `/api/improvement/automatic-cycle`.
 
-At least one model provider key is required for real AI responses. Tavily is optional. Keep all keys on the backend. Mount a persistent Railway volume at `ALEXA_DATA_DIR` (or use a persistent database) so feedback and proposals survive restarts and deployments. The scheduled review is intended for one backend replica until a shared database lock is added.
+At least one model provider key is required for real AI responses. Tavily is optional. Keep all keys on the backend. Use a persistent disk or external database for `ALEXA_DATA_DIR` so feedback and proposals survive restarts and deployments. The default Render free service does not provide durable local storage. The scheduled review is intended for one backend replica until a shared database lock is added.
 
 ## Capabilities and limitations
 - Open-domain conversation through a configured AI provider.

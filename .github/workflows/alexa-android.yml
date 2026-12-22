@@ -51,8 +51,16 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Add required microphone permissions
+        run: node scripts/ensure-android-audio-permissions.mjs
+
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Verify merged microphone permissions
+        run: |
+          grep -q 'android.permission.RECORD_AUDIO' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' android/app/src/main/AndroidManifest.xml
 
       - name: Build debug APK
         working-directory: android

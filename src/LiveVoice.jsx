@@ -2,6 +2,26 @@ import { useEffect, useRef, useState } from 'react';
 import { GoogleGenAI } from '@google/genai';
 import { LoaderCircle, PhoneOff, Radio } from 'lucide-react';
 
+function microphoneErrorMessage(error) {
+  switch (error?.name) {
+    case 'NotAllowedError':
+    case 'PermissionDeniedError':
+      return 'تم رفض إذن الميكروفون. افتح إعدادات أذونات ألكسا واسمح باستخدام الميكروفون، ثم جرّب مرة أخرى.';
+    case 'NotFoundError':
+    case 'DevicesNotFoundError':
+      return 'لم يتم العثور على ميكروفون متاح على الجهاز.';
+    case 'NotReadableError':
+    case 'TrackStartError':
+      return 'الميكروفون مستخدم بواسطة تطبيق آخر أو تعذّر تشغيله. أغلق التطبيقات التي تستخدمه وحاول مجددًا.';
+    case 'SecurityError':
+      return 'المتصفح منع الوصول للميكروفون. استخدم اتصال HTTPS أو افتح التطبيق المثبّت وراجع أذوناته.';
+    case 'AbortError':
+      return 'تم إيقاف تشغيل الميكروفون قبل بدء المحادثة. حاول مرة أخرى.';
+    default:
+      return error?.message || 'تعذر الوصول إلى الميكروفون. راجع أذونات التطبيق وحاول مرة أخرى.';
+  }
+}
+
 export default function LiveVoice({ apiFetch, onTranscript }) {
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
@@ -43,8 +63,18 @@ export default function LiveVoice({ apiFetch, onTranscript }) {
     setError('');
     setStatus('connecting');
     try {
+      // Create and resume audio contexts directly from the user's tap. Creating them
+      // only after network requests can leave them suspended by mobile autoplay policy.
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error('هذا الجهاز لا يدعم تشغيل الصوت المباشر. حدّث التطبيق أو استخدم Chrome حديثًا.');
+      const outputContext = new AudioContextClass({ sampleRate: 24000 });
+      const inputContext = new AudioContextClass({ sampleRate: 16000 });
+      outputContextRef.current = outputContext;
+      inputContextRef.current = inputContext;
+      await Promise.all([outputContext.resume(), inputContext.resume()]);
+
       if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('المتصفح لا يدعم الميكروفون. افتح ألكسا من Chrome على اتصال آمن.');
+        throw new Error('المتصفح لا يتيح الميكروفون. افتح ألكسا من تطبيق مثبت أو Chrome عبر اتصال آمن HTTPS.');
       }
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -52,12 +82,13 @@ export default function LiveVoice({ apiFetch, onTranscript }) {
       streamRef.current = stream;
 
       const tokenData = await apiFetch('/api/live-token', { method: 'POST' });
+      if (!tokenData?.token || !tokenData?.model) {
+        throw new Error('الخادم لم يرجع بيانات جلسة Gemini Live كاملة. راجع إعدادات Gemini على الخادم.');
+      }
       const ai = new GoogleGenAI({
         apiKey: tokenData.token,
         httpOptions: { apiVersion: 'v1alpha' }
       });
-      const outputContext = new AudioContext({ sampleRate: 24000 });
-      outputContextRef.current = outputContext;
 
       const session = await ai.live.connect({
         model: tokenData.model,
@@ -72,57 +103,68 @@ export default function LiveVoice({ apiFetch, onTranscript }) {
         callbacks: {
           onopen: () => setStatus('active'),
           onmessage: message => {
-            const content = message.serverContent;
-            if (content?.inputTranscription?.text) onTranscript('user', content.inputTranscription.text);
-            if (content?.outputTranscription?.text) onTranscript('assistant', content.outputTranscription.text);
-            if (content?.interrupted) {
-              playingRef.current.forEach(item => { try { item.stop(); } catch {} });
-              playingRef.current = [];
-              nextPlayTimeRef.current = outputContextRef.current?.currentTime || 0;
-            }
-            for (const part of content?.modelTurn?.parts || []) {
-              const encoded = part.inlineData?.data;
-              if (!encoded || !outputContextRef.current) continue;
-              const binary = atob(encoded);
-              const bytes = new Uint8Array(binary.length);
-              for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-              const view = new DataView(bytes.buffer);
-              const count = Math.floor(bytes.byteLength / 2);
-              const audioBuffer = outputContextRef.current.createBuffer(1, count, 24000);
-              const channel = audioBuffer.getChannelData(0);
-              for (let i = 0; i < count; i++) channel[i] = view.getInt16(i * 2, true) / 32768;
-              const audioSource = outputContextRef.current.createBufferSource();
-              audioSource.buffer = audioBuffer;
-              audioSource.connect(outputContextRef.current.destination);
-              const startAt = Math.max(outputContextRef.current.currentTime, nextPlayTimeRef.current);
-              audioSource.start(startAt);
-              nextPlayTimeRef.current = startAt + audioBuffer.duration;
-              playingRef.current.push(audioSource);
-              audioSource.onended = () => {
-                playingRef.current = playingRef.current.filter(item => item !== audioSource);
-              };
+            try {
+              const content = message.serverContent;
+              if (content?.inputTranscription?.text) onTranscript('user', content.inputTranscription.text);
+              if (content?.outputTranscription?.text) onTranscript('assistant', content.outputTranscription.text);
+              if (content?.interrupted) {
+                playingRef.current.forEach(item => { try { item.stop(); } catch {} });
+                playingRef.current = [];
+                nextPlayTimeRef.current = outputContextRef.current?.currentTime || 0;
+              }
+              for (const part of content?.modelTurn?.parts || []) {
+                const encoded = part.inlineData?.data;
+                const context = outputContextRef.current;
+                if (!encoded || !context || context.state === 'closed') continue;
+                const binary = atob(encoded);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                if (bytes.byteLength < 2) continue;
+                const view = new DataView(bytes.buffer);
+                const count = Math.floor(bytes.byteLength / 2);
+                const audioBuffer = context.createBuffer(1, count, 24000);
+                const channel = audioBuffer.getChannelData(0);
+                for (let i = 0; i < count; i++) channel[i] = view.getInt16(i * 2, true) / 32768;
+                const audioSource = context.createBufferSource();
+                audioSource.buffer = audioBuffer;
+                audioSource.connect(context.destination);
+                const startAt = Math.max(context.currentTime, nextPlayTimeRef.current);
+                audioSource.start(startAt);
+                nextPlayTimeRef.current = startAt + audioBuffer.duration;
+                playingRef.current.push(audioSource);
+                audioSource.onended = () => {
+                  playingRef.current = playingRef.current.filter(item => item !== audioSource);
+                };
+              }
+            } catch (messageError) {
+              setError('وصل رد صوتي لكن تعذر تشغيله: ' + (messageError?.message || 'صيغة صوت غير متوقعة.'));
+              setStatus('error');
             }
           },
-          onerror: () => {
-            setError('انقطع اتصال المحادثة الصوتية. أوقف الجلسة وابدأها مرة تانية.');
+          onerror: event => {
+            const detail = event?.message || event?.error?.message;
+            setError(detail ? 'خطأ في اتصال Gemini Live: ' + detail : 'انقطع اتصال Gemini Live. افحص اتصال الإنترنت ومفتاح Gemini ثم أعد المحاولة.');
             setStatus('error');
           },
-          onclose: () => {
-            if (sessionRef.current) setStatus('error');
+          onclose: event => {
+            if (sessionRef.current) {
+              const detail = event?.reason || event?.message;
+              setError(detail ? 'أُغلقت جلسة Gemini Live: ' + detail : 'أُغلقت جلسة Gemini Live. ابدأ محادثة جديدة.');
+              setStatus('error');
+            }
           }
         }
       });
       sessionRef.current = session;
 
-      const inputContext = new AudioContext({ sampleRate: 16000 });
-      inputContextRef.current = inputContext;
       const source = inputContext.createMediaStreamSource(stream);
       const processor = inputContext.createScriptProcessor(4096, 1, 1);
       const silentGain = inputContext.createGain();
       silentGain.gain.value = 0;
 
       processor.onaudioprocess = event => {
-        if (!sessionRef.current) return;
+        const activeSession = sessionRef.current;
+        if (!activeSession) return;
         const input = event.inputBuffer.getChannelData(0);
         const targetLength = Math.round(input.length * 16000 / inputContext.sampleRate);
         const pcm = new Int16Array(targetLength);
@@ -135,10 +177,13 @@ export default function LiveVoice({ apiFetch, onTranscript }) {
         let binary = '';
         for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
         try {
-          sessionRef.current.sendRealtimeInput({
+          activeSession.sendRealtimeInput({
             audio: { data: btoa(binary), mimeType: 'audio/pcm;rate=16000' }
           });
-        } catch {}
+        } catch (sendError) {
+          setError('تعذر إرسال صوت الميكروفون إلى Gemini: ' + (sendError?.message || 'انقطع الاتصال.'));
+          setStatus('error');
+        }
       };
 
       source.connect(processor);
@@ -149,7 +194,7 @@ export default function LiveVoice({ apiFetch, onTranscript }) {
       silentGainRef.current = silentGain;
       setStatus('active');
     } catch (cause) {
-      setError(cause?.message || 'تعذر بدء المحادثة الصوتية المباشرة.');
+      setError(cause?.name ? microphoneErrorMessage(cause) : (cause?.message || 'تعذر بدء المحادثة الصوتية المباشرة.'));
       await stop();
       setStatus('error');
     }
