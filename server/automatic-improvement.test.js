@@ -147,3 +147,16 @@ test('two feedback items are sufficient for the default automatic review', async
   assert.equal(result.status, 'proposal_created');
   assert.equal(result.sourceFeedbackCount, 2);
 });
+
+
+test('manual owner-triggered cycle can run while automatic scheduling is disabled', async () => {
+  const { engine } = fixture();
+  feedback(engine, 'reliability', 2);
+  const scheduler = createAutomaticImprovementScheduler({ engine, generate: generatePlan, enabled: false, minFeedbackItems: 2 });
+  assert.equal(scheduler.start(), false);
+  assert.equal(scheduler.getStatus().enabled, false);
+  const result = await scheduler.runCycle({ force: true });
+  assert.equal(result.status, 'proposal_created');
+  assert.equal(result.proposal.status, 'pending_approval');
+  assert.equal(engine.listImplementationRequests().length, 0);
+});
