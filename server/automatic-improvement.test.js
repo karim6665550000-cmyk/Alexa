@@ -97,27 +97,46 @@ test('periodic review requires an explicit true environment opt-in', () => {
 });
 
 
-test('enabled scheduler reviews immediately on start and coalesces feedback triggers', async () => {
+test('enabled scheduler reviews immediately and reruns once when feedback arrives during a cycle', async () => {
   const { engine } = fixture();
   feedback(engine, 'reliability', 2);
   let scheduled = 0;
+  let calls = 0;
+  let releaseFirst;
+  let markFirstStarted;
+  let markSecondStarted;
+  const firstStarted = new Promise(resolve => { markFirstStarted = resolve; });
+  const secondStarted = new Promise(resolve => { markSecondStarted = resolve; });
+  const delayedGenerate = async prompt => {
+    calls += 1;
+    if (calls === 1) {
+      markFirstStarted();
+      await new Promise(resolve => { releaseFirst = resolve; });
+    } else if (calls === 2) {
+      markSecondStarted();
+    }
+    return generatePlan(prompt);
+  };
   const scheduler = createAutomaticImprovementScheduler({
     engine,
-    generate: generatePlan,
+    generate: delayedGenerate,
     enabled: true,
     minFeedbackItems: 2,
     intervalMs: 6 * 60 * 60 * 1000,
     setIntervalFn: () => { scheduled += 1; return 9; },
     clearIntervalFn: () => {}
   });
-  const started = scheduler.start();
-  assert.equal(started, true);
+  assert.equal(scheduler.start(), true);
   assert.equal(scheduled, 1);
-  // The startup run is asynchronous; an explicit trigger while it is running
-  // is coalesced and re-evaluated after the first run finishes.
-  await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(engine.listProposals().length, 1);
-  assert.equal(engine.listProposals()[0].status, 'pending_approval');
+  await firstStarted;
+  feedback(engine, 'reliability', 2);
+  assert.equal((await scheduler.requestRun()).status, 'queued');
+  releaseFirst();
+  await secondStarted;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 2);
+  assert.equal(engine.listProposals().length, 2);
+  assert.ok(engine.listProposals().every(item => item.status === 'pending_approval'));
   scheduler.stop();
 });
 
