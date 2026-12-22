@@ -63,6 +63,25 @@ export function createImprovementEngine({ store, now = () => new Date().toISOStr
     });
   }
 
+  function saveClaudeReview(id, review) {
+    const proposal = store.proposals.find(item => item.id === id);
+    if (!proposal) throw new Error('Proposal not found');
+    if (!review || review.provider !== 'claude' || !['approve', 'revise', 'reject'].includes(review.verdict) ||
+        typeof review.summary !== 'string' || !['low', 'medium', 'high'].includes(review.confidence) ||
+        !Array.isArray(review.findings) || !Array.isArray(review.testPlan)) {
+      throw new Error('A validated Claude review is required');
+    }
+    proposal.claudeReview = {
+      provider: 'claude', model: String(review.model || '').slice(0, 100),
+      verdict: review.verdict, summary: review.summary.slice(0, 1200), confidence: review.confidence,
+      findings: review.findings.slice(0, 8).map(item => String(item).slice(0, 400)),
+      testPlan: review.testPlan.slice(0, 8).map(item => String(item).slice(0, 300)),
+      reviewedAt: now()
+    };
+    store.save();
+    return proposal.claudeReview;
+  }
+
   function approveProposal(id, ownerConfirmed) {
     if (ownerConfirmed !== true) throw new Error('Explicit owner confirmation is required');
     const proposal = store.proposals.find(p => p.id === id);
@@ -164,6 +183,7 @@ export function createImprovementEngine({ store, now = () => new Date().toISOStr
     planFromFeedback,
     listProposals: () => [...store.proposals].reverse(),
     approveProposal,
+    saveClaudeReview,
     requestImplementation,
     attachGeneratedPatch,
     beginImplementationDispatch,
