@@ -30,6 +30,7 @@ export default function App() {
   const [ownerError, setOwnerError] = useState('');
   const [feedbackItems, setFeedbackItems] = useState([]);
   const [proposals, setProposals] = useState([]);
+  const [claudeReviews, setClaudeReviews] = useState({});
   const [implementationRequests, setImplementationRequests] = useState([]);
   const [operationalTelemetry, setOperationalTelemetry] = useState(null);
   const [automaticCycle, setAutomaticCycle] = useState(null);
@@ -275,6 +276,17 @@ export default function App() {
     finally { setOwnerBusy(false); }
   }
 
+  async function reviewProposalWithClaude(id) {
+    setOwnerBusy(true); setOwnerError('');
+    try {
+      const result = await ownerRequest('/api/improvement/proposals/' + id + '/review-claude', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({})
+      });
+      setClaudeReviews(current => ({ ...current, [id]: result.review }));
+    } catch (err) { setOwnerError(err.message); }
+    finally { setOwnerBusy(false); }
+  }
+
   async function createAiProposal() {
     if (!selectedFeedback.length) { setOwnerError('اختار ملاحظة واحدة على الأقل.'); return; }
     if (selectedFeedback.length > 10) { setOwnerError('اختار 10 ملاحظات بحد أقصى في كل مرة.'); return; }
@@ -351,7 +363,7 @@ export default function App() {
     </section>
     <section className="settings improvementPanel">
       <div className="settingTitle"><ShieldCheck size={18}/> التطوير الذاتي لألكسا</div>
-      <p className="ownerIntro">تجمع ألكسا الملاحظات، وتقترح تحسينات، وتولّد تعديلات برمجية قابلة للمراجعة. لا يتم إرسال أي تعديل للعامل المعزول إلا بتأكيد منفصل.</p>
+      <p className="ownerIntro">تجمع ألكسا الملاحظات وتقترح تحسينات. يمكنك إرسال نص المقترح بعد تنقيح بيانات التواصل إلى Claude لمراجعته بشكل مستقل؛ المراجعة استشارية ولا توافق أو تنفذ أو تنشر أي تعديل.</p>
       <label className="ownerTokenLabel">رمز المالك API<input type="password" value={ownerToken} onChange={e=>setOwnerToken(e.target.value)} placeholder="ALEXA_OWNER_TOKEN" autoComplete="off"/><small>يُستخدم في الذاكرة أثناء الجلسة فقط ولا يُحفظ في التخزين المحلي.</small></label>
       <div className="ownerActions"><button onClick={refreshImprovementState} disabled={ownerBusy || !ownerToken.trim()}>{ownerBusy?'جاري التحميل...':'تحميل لوحة التطوير'}</button></div>
        <div className="ownerActions"><button onClick={runAutomaticReviewNow} disabled={ownerBusy || !ownerToken.trim()}>{ownerBusy?'جاري التحليل...':'ابدأ تحليل التطوير الآن'}</button></div>
@@ -378,7 +390,7 @@ export default function App() {
         <button onClick={submitImprovementFeedback} disabled={ownerBusy || !feedbackDraft.trim()}>حفظ الملاحظة</button>
       </div>
       {feedbackItems.length>0 && <div className="ownerList"><b>الملاحظات المسجلة</b>{feedbackItems.map(item=><label className="ownerCheck" key={item.id}><input type="checkbox" checked={selectedFeedback.includes(item.id)} onChange={e=>setSelectedFeedback(old=>e.target.checked?[...old,item.id]:old.filter(id=>id!==item.id))}/><span><b>{item.category}</b> · {item.message}</span></label>)}<button onClick={createAiProposal} disabled={ownerBusy || !selectedFeedback.length}>حلّل الملاحظات وأنشئ اقتراح AI</button></div>}
-      {proposals.length>0 && <div className="ownerList"><b>اقتراحات التحسين</b>{proposals.map(item=><article className="ownerItem" key={item.id}><b>{item.title}</b><small>{item.status} · مستوى المخاطر: {item.risk}</small><p>{item.rationale}</p>{item.status==='pending_approval' && <button onClick={()=>runOwnerStep('/api/improvement/proposals/'+item.id+'/approve',{confirm:true})} disabled={ownerBusy}>موافقة على الاقتراح</button>}{item.status==='approved_for_review' && <button onClick={()=>runOwnerStep('/api/improvement/proposals/'+item.id+'/request-implementation',{confirm:true})} disabled={ownerBusy}>طلب تنفيذ في البيئة المعزولة</button>}</article>)}</div>}
+      {proposals.length>0 && <div className="ownerList"><b>اقتراحات التحسين</b>{proposals.map(item=><article className="ownerItem" key={item.id}><b>{item.title}</b><small>{item.status} · مستوى المخاطر: {item.risk}</small><p>{item.rationale}</p><button onClick={()=>reviewProposalWithClaude(item.id)} disabled={ownerBusy || !ownerToken.trim()}>{ownerBusy?'جاري مراجعة Claude...':'اطلب مراجعة Claude المستقلة'}</button>{claudeReviews[item.id] && <div className="patchReview"><b>مراجعة Claude · {claudeReviews[item.id].verdict} · الثقة: {claudeReviews[item.id].confidence}</b><p>{claudeReviews[item.id].summary}</p>{claudeReviews[item.id].findings.map((finding,index)=><small key={index}>• {finding}</small>)}<b>الاختبارات المقترحة</b>{claudeReviews[item.id].testPlan.map((step,index)=><small key={index}>• {step}</small>)}</div>}{item.status==='pending_approval' && <button onClick={()=>runOwnerStep('/api/improvement/proposals/'+item.id+'/approve',{confirm:true})} disabled={ownerBusy}>موافقة على الاقتراح</button>}{item.status==='approved_for_review' && <button onClick={()=>runOwnerStep('/api/improvement/proposals/'+item.id+'/request-implementation',{confirm:true})} disabled={ownerBusy}>طلب تنفيذ في البيئة المعزولة</button>}</article>)}</div>}
       {implementationRequests.length>0 && <div className="ownerList"><b>طلبات التنفيذ والتعديلات</b>{implementationRequests.map(item=><article className="ownerItem" key={item.id}><b>{item.title}</b><small>الحالة: {item.status}</small>{item.status==='queued_for_sandbox' && <button onClick={()=>runOwnerStep('/api/improvement/implementation-requests/'+item.id+'/generate-patch')} disabled={ownerBusy}>ولّد التعديل البرمجي بالذكاء الاصطناعي</button>}{item.patch?.operations?.length>0 && <div className="patchReview"><b>التعديل المقترح للمراجعة</b>{item.patch.operations.map((op,index)=><details key={index}><summary>{op.type} · {op.path} · SHA {op.expectedSha?.slice(0,10)}</summary><pre>{op.content}</pre></details>)}<button onClick={()=>dispatchReviewedPatch(item.id)} disabled={ownerBusy || item.status!=='patch_ready_for_dispatch'}>أوافق على التعديل وأرسله للاختبار المعزول</button></div>}</article>)}</div>}
       {ownerError && <div className="errorMsg">{ownerError}</div>}
       <p className="ownerNote">مهم: توليد التعديل لا يغيّر ملفات GitHub. الإرسال يشغّل اختبارًا معزولًا وينتج ملف مراجعة فقط؛ لا يوجد دمج أو نشر تلقائي.</p>
