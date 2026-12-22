@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createImprovementEngine } from './self-improvement.js';
-import { createAutomaticImprovementScheduler, runAutomaticImprovementCycle } from './automatic-improvement.js';
+import { createAutomaticImprovementScheduler, isAutomaticImprovementEnabled, runAutomaticImprovementCycle } from './automatic-improvement.js';
 
 function fixture() {
   const store = { feedback: [], proposals: [], implementationRequests: [], save() {} };
@@ -85,4 +85,13 @@ test('enabled scheduler creates one interval and can stop it', () => {
   assert.equal(scheduled, 1);
   assert.equal(scheduler.stop(), true);
   assert.equal(cleared, 1);
+});
+
+
+test('periodic review requires an explicit true environment opt-in', () => {
+  assert.equal(isAutomaticImprovementEnabled(undefined), false);
+  assert.equal(isAutomaticImprovementEnabled(''), false);
+  assert.equal(isAutomaticImprovementEnabled('false'), false);
+  assert.equal(isAutomaticImprovementEnabled('true'), true);
+  assert.equal(isAutomaticImprovementEnabled('TRUE'), false);
 });
