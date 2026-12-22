@@ -15,6 +15,7 @@ import { dispatchApprovedPatch } from './github-worker.js';
 import { generatePatchFromProposal } from './ai-patch-generator.js';
 import { createAutomaticImprovementScheduler, isAutomaticImprovementEnabled } from './automatic-improvement.js';
 import { createOperationalTelemetry, createTelemetryMiddleware } from './telemetry.js';
+import { reviewProposalWithClaude } from './claude-review.js';
 
 const app = express();
 const telemetry = createOperationalTelemetry();
@@ -185,6 +186,19 @@ app.post('/api/improvement/feedback', feedbackRateLimit, (req, res) => {
 
 app.get('/api/improvement/feedback', requireOwner, (_req, res) => res.json({ feedback: engine.listFeedback() }));
 app.get('/api/improvement/proposals', requireOwner, (_req, res) => res.json({ proposals: engine.listProposals() }));
+app.post('/api/improvement/proposals/:id/review-claude', requireOwner, async (req, res) => {
+  try {
+    const proposal = engine.listProposals().find(item => item.id === req.params.id);
+    if (!proposal) return res.status(404).json({ error: 'Proposal not found' });
+    const review = await reviewProposalWithClaude({ proposal });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ review });
+  } catch (error) {
+    res.status(error.statusCode || 502).json({
+      error: error.statusCode === 503 ? error.message : 'تعذر إكمال مراجعة Claude الآن. تحقق من إعدادات Anthropic على الخادم.'
+    });
+  }
+});
 app.get('/api/improvement/implementation-requests', requireOwner, (_req, res) => res.json({ requests: engine.listImplementationRequests() }));
 app.get('/api/improvement/automatic-cycle', requireOwner, (_req, res) => res.json({
   cycle: automaticImprovement.getStatus(),
