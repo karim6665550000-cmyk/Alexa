@@ -29,7 +29,7 @@ The checked Railway service has no attached persistent volume. Improvement feedb
 
 ## Self-improvement safeguards
 
-Periodic review creates pending proposals only. It does not approve proposals, write to the main branch, merge, or deploy. The owner flow remains: review proposal → approve proposal → request implementation → generate patch → inspect the patch → explicitly dispatch it to the isolated GitHub Actions runner. The runner uploads a review artifact and does not commit, merge, or deploy.
+Periodic review is disabled unless `ALEXA_AUTO_IMPROVEMENT_ENABLED=true` is explicitly set on the server. When enabled, it creates pending proposals only. It does not approve proposals, write to the main branch, merge, or deploy. The owner flow remains: review proposal → approve proposal → request implementation → generate patch → inspect the patch → explicitly dispatch it to the isolated GitHub Actions runner. The runner uploads a review artifact and does not commit, merge, or deploy.
 
 The Railway environment currently has a staged configuration patch for the GitHub worker repository/ref variables. It is not live until the staged changes are committed and deployed. Do not assume the worker dispatch is configured until the live environment reflects those variables.
 
