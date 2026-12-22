@@ -48,7 +48,7 @@ const automaticImprovement = createAutomaticImprovementScheduler({
   engine,
   enabled: isAutomaticImprovementEnabled(process.env.ALEXA_AUTO_IMPROVEMENT_ENABLED),
   intervalMs: reviewIntervalHours * 60 * 60 * 1000,
-  minFeedbackItems: 3,
+  minFeedbackItems: 2,
   maxFeedbackItems: 10,
   generate: async prompt => {
     const result = await chatWithAssistant({
@@ -174,8 +174,13 @@ app.post('/api/chat', async (req, res) => {
 });
 
 app.post('/api/improvement/feedback', feedbackRateLimit, (req, res) => {
-  try { res.status(201).json({ feedback: engine.addFeedback(req.body || {}) }); }
-  catch (error) { res.status(400).json({ error: error.message }); }
+  try {
+    const feedback = engine.addFeedback(req.body || {});
+    void automaticImprovement.requestRun().catch(error => {
+      console.error('Alexa feedback-triggered improvement review failed:', error?.message || 'Unknown error');
+    });
+    res.status(201).json({ feedback, review: 'queued_if_enabled' });
+  } catch (error) { res.status(400).json({ error: error.message }); }
 });
 
 app.get('/api/improvement/feedback', requireOwner, (_req, res) => res.json({ feedback: engine.listFeedback() }));
