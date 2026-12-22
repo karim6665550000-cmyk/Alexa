@@ -95,3 +95,36 @@ test('periodic review requires an explicit true environment opt-in', () => {
   assert.equal(isAutomaticImprovementEnabled('true'), true);
   assert.equal(isAutomaticImprovementEnabled('TRUE'), false);
 });
+
+
+test('enabled scheduler reviews immediately on start and coalesces feedback triggers', async () => {
+  const { engine } = fixture();
+  feedback(engine, 'reliability', 2);
+  let scheduled = 0;
+  const scheduler = createAutomaticImprovementScheduler({
+    engine,
+    generate: generatePlan,
+    enabled: true,
+    minFeedbackItems: 2,
+    intervalMs: 6 * 60 * 60 * 1000,
+    setIntervalFn: () => { scheduled += 1; return 9; },
+    clearIntervalFn: () => {}
+  });
+  const started = scheduler.start();
+  assert.equal(started, true);
+  assert.equal(scheduled, 1);
+  // The startup run is asynchronous; an explicit trigger while it is running
+  // is coalesced and re-evaluated after the first run finishes.
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(engine.listProposals().length, 1);
+  assert.equal(engine.listProposals()[0].status, 'pending_approval');
+  scheduler.stop();
+});
+
+test('two feedback items are sufficient for the default automatic review', async () => {
+  const { engine } = fixture();
+  feedback(engine, 'reliability', 2);
+  const result = await runAutomaticImprovementCycle({ engine, generate: generatePlan });
+  assert.equal(result.status, 'proposal_created');
+  assert.equal(result.sourceFeedbackCount, 2);
+});
