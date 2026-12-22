@@ -13,7 +13,7 @@ import { prepareAction } from './actions.js';
 import { validatePatchOperations } from './patch-guard.js';
 import { dispatchApprovedPatch } from './github-worker.js';
 import { generatePatchFromProposal } from './ai-patch-generator.js';
-import { createAutomaticImprovementScheduler } from './automatic-improvement.js';
+import { createAutomaticImprovementScheduler, isAutomaticImprovementEnabled } from './automatic-improvement.js';
 import { createOperationalTelemetry, createTelemetryMiddleware } from './telemetry.js';
 
 const app = express();
@@ -46,7 +46,7 @@ const reviewIntervalHours = Number.isFinite(configuredReviewHours)
   : 24;
 const automaticImprovement = createAutomaticImprovementScheduler({
   engine,
-  enabled: process.env.ALEXA_AUTO_IMPROVEMENT_ENABLED !== 'false',
+  enabled: isAutomaticImprovementEnabled(process.env.ALEXA_AUTO_IMPROVEMENT_ENABLED),
   intervalMs: reviewIntervalHours * 60 * 60 * 1000,
   minFeedbackItems: 3,
   maxFeedbackItems: 10,
