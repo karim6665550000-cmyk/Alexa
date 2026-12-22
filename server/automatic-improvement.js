@@ -78,8 +78,8 @@ export function createAutomaticImprovementScheduler({
   let lastError = null;
   let rerunRequested = false;
 
-  async function runCycle() {
-    if (!enabled) return { status: 'disabled' };
+  async function runCycle({ force = false } = {}) {
+    if (!enabled && !force) return { status: 'disabled' };
     if (running) return { status: 'already_running' };
     running = true;
     lastRunAt = new Date().toISOString();

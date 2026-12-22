@@ -265,6 +265,16 @@ export default function App() {
     finally { setOwnerBusy(false); }
   }
 
+  async function runAutomaticReviewNow() {
+    setOwnerBusy(true); setOwnerError('');
+    try {
+      const result = await ownerRequest('/api/improvement/automatic-cycle/run-now', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+      await refreshImprovementState();
+      if (result.result?.status === 'waiting_for_feedback') setOwnerError('الملاحظات الحالية لا تكفي بعد. أضف ملاحظتين على الأقل من نفس التصنيف.');
+    } catch (err) { setOwnerError(err.message); }
+    finally { setOwnerBusy(false); }
+  }
+
   async function createAiProposal() {
     if (!selectedFeedback.length) { setOwnerError('اختار ملاحظة واحدة على الأقل.'); return; }
     if (selectedFeedback.length > 10) { setOwnerError('اختار 10 ملاحظات بحد أقصى في كل مرة.'); return; }
@@ -344,6 +354,7 @@ export default function App() {
       <p className="ownerIntro">تجمع ألكسا الملاحظات، وتقترح تحسينات، وتولّد تعديلات برمجية قابلة للمراجعة. لا يتم إرسال أي تعديل للعامل المعزول إلا بتأكيد منفصل.</p>
       <label className="ownerTokenLabel">رمز المالك API<input type="password" value={ownerToken} onChange={e=>setOwnerToken(e.target.value)} placeholder="ALEXA_OWNER_TOKEN" autoComplete="off"/><small>يُستخدم في الذاكرة أثناء الجلسة فقط ولا يُحفظ في التخزين المحلي.</small></label>
       <div className="ownerActions"><button onClick={refreshImprovementState} disabled={ownerBusy || !ownerToken.trim()}>{ownerBusy?'جاري التحميل...':'تحميل لوحة التطوير'}</button></div>
+       <div className="ownerActions"><button onClick={runAutomaticReviewNow} disabled={ownerBusy || !ownerToken.trim()}>{ownerBusy?'جاري التحليل...':'ابدأ تحليل التطوير الآن'}</button></div>
       <div className="ownerActions"><button onClick={createTelemetryProposal} disabled={ownerBusy || !ownerToken.trim() || !operationalTelemetry?.totals?.requests}>{ownerBusy?'جاري التحليل...':'حلّل الأداء واقترح تحسينات'}</button></div>
       {operationalTelemetry && <div className="ownerList">
         <b>مراقبة الأداء والتطوير التلقائي</b>
