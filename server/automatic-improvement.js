@@ -2,6 +2,10 @@ import { createAiImprovementProposal } from './ai-planner.js';
 
 const MAX_FEEDBACK_ITEMS = 10;
 
+export function isAutomaticImprovementEnabled(value) {
+  return value === 'true';
+}
+
 export async function runAutomaticImprovementCycle({
   engine,
   generate,
