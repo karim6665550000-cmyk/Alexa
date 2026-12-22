@@ -9,7 +9,7 @@ export function isAutomaticImprovementEnabled(value) {
 export async function runAutomaticImprovementCycle({
   engine,
   generate,
-  minFeedbackItems = 3,
+  minFeedbackItems = 2,
   maxFeedbackItems = MAX_FEEDBACK_ITEMS
 }) {
   if (!engine || typeof engine.listFeedback !== 'function' || typeof engine.listProposals !== 'function') {
@@ -76,6 +76,7 @@ export function createAutomaticImprovementScheduler({
   let lastRunAt = null;
   let lastStatus = 'not_started';
   let lastError = null;
+  let rerunRequested = false;
 
   async function runCycle() {
     if (!enabled) return { status: 'disabled' };
@@ -96,7 +97,20 @@ export function createAutomaticImprovementScheduler({
       throw error;
     } finally {
       running = false;
+      if (rerunRequested && enabled) {
+        rerunRequested = false;
+        queueMicrotask(() => { void requestRun().catch(() => {}); });
+      }
     }
+  }
+
+  function requestRun() {
+    if (!enabled) return Promise.resolve({ status: 'disabled' });
+    if (running) {
+      rerunRequested = true;
+      return Promise.resolve({ status: 'queued' });
+    }
+    return runCycle();
   }
 
   function start() {
@@ -104,8 +118,9 @@ export function createAutomaticImprovementScheduler({
     if (!Number.isFinite(intervalMs) || intervalMs < 60 * 60 * 1000) {
       throw new Error('Automatic improvement interval must be at least one hour');
     }
-    timer = setIntervalFn(() => { void runCycle().catch(() => {}); }, intervalMs);
+    timer = setIntervalFn(() => { void requestRun().catch(() => {}); }, intervalMs);
     timer?.unref?.();
+    void requestRun().catch(() => {});
     return true;
   }
 
@@ -128,5 +143,5 @@ export function createAutomaticImprovementScheduler({
     };
   }
 
-  return { start, stop, runCycle, getStatus };
+  return { start, stop, runCycle, requestRun, getStatus };
 }
